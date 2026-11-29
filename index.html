@@ -7,7 +7,7 @@
 // Versión de la app (una sola fuente): el aviso de actualización compara
 // este valor con el de la versión en vivo. CAMBIARLO EN CADA PUBLICACIÓN;
 // si no cambia, el aviso nunca se muestra.
-var APP_BUILD = '2026-11-25-aviso-sin-marcador';
+var APP_BUILD = '2026-11-29-compartir-whatsapp';
 // Vista Web / Móvil: cada quien elige cómo ver la calculadora según el
 // dispositivo que usa. Se aplica antes de pintar la página para que no
 // parpadee el diseño. Guardado por teléfono (localStorage).
@@ -7063,16 +7063,40 @@ function sharePropuestaPDF() {
 // Compartir: manda el PDF directo a WhatsApp Business con el menú de
 // compartir del teléfono (sin descargarlo). Si el teléfono no lo soporta,
 // descarga el PDF como siempre.
+// El mensaje personalizado ("Te comparto... — <nombre>, Asesor Comercial
+// de TORAM") se arma en cada compartido con el nombre de Mi perfil, PERO
+// NO viaja junto con el archivo: en Android, al compartir texto + archivo
+// en la misma llamada, el segundo compartido llega con el texto cambiado
+// por el link interno del archivo (visto 29 nov 2026: Maryana Romero,
+// T2-603-B — 11:40 llegó bien, 11:42 el pie era
+// "blob:https://cristobalderrama.github.io/4d97ef3e-..."). Por eso va en
+// DOS pasos, siempre igual: 1) el archivo se comparte SOLO, así nunca
+// sale el link blob; 2) al volver, la app pregunta si manda el mensaje:
+// Aceptar abre WhatsApp con el mensaje personalizado YA ESCRITO, solo
+// falta elegir el chat y enviar. Si dice que no, el mensaje quedó copiado
+// al portapapeles para pegarlo en el chat. Si compartir falla, ya no se
+// traga el error en silencio: se descarga el PDF y se avisa.
 function sharePDFBlob(doc, filename, text){
+  var msg = text || '';
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(msg).catch(function(){}); } } catch(e){}
   try {
     var blob = doc.output('blob');
     var file = new File([blob], filename, {type: 'application/pdf'});
     if (navigator.canShare && navigator.canShare({files: [file]})) {
-      navigator.share({files: [file], title: filename, text: text || ''}).catch(function(){});
+      navigator.share({files: [file], title: filename}).then(function(){
+        if (confirm('PDF enviado. ¿Mando ahora tu mensaje personalizado por WhatsApp? Si dices que no, quedó copiado para pegarlo en el chat.')) {
+          window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        }
+      }).catch(function(err){
+        if (err && err.name === 'AbortError') return; // el asesor canceló: no se hace nada
+        doc.save(filename);
+        alert('No se pudo compartir directo. El PDF se descargó y tu mensaje personalizado quedó copiado — adjúntalo en WhatsApp y pega el mensaje.');
+      });
       return true;
     }
   } catch(e) {}
   doc.save(filename);
+  alert('El PDF se descargó y tu mensaje personalizado quedó copiado — adjúntalo en WhatsApp y pega el mensaje.');
   return false;
 }
 
