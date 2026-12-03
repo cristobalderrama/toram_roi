@@ -7,7 +7,7 @@
 // Versión de la app (una sola fuente): el aviso de actualización compara
 // este valor con el de la versión en vivo. CAMBIARLO EN CADA PUBLICACIÓN;
 // si no cambia, el aviso nunca se muestra.
-var APP_BUILD = '2026-12-02-inventario';
+var APP_BUILD = '2026-12-03-og';
 // Vista Web / Móvil: cada quien elige cómo ver la calculadora según el
 // dispositivo que usa. Se aplica antes de pintar la página para que no
 // parpadee el diseño. Guardado por teléfono (localStorage).
@@ -21,6 +21,17 @@ try {
 } catch(e){}
 </script>
 <title>Toram — Calculadora de Inversión v2</title>
+<meta property="og:title" content="Toram — Calculadora de Inversión">
+<meta property="og:description" content="Cotiza, simula y arma la propuesta formal en segundos.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cristobalderrama.github.io/toram_roi/">
+<meta property="og:image" content="https://cristobalderrama.github.io/toram_roi/og-calculadora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Toram — Calculadora de Inversión">
+<meta name="twitter:description" content="Cotiza, simula y arma la propuesta formal en segundos.">
+<meta name="twitter:image" content="https://cristobalderrama.github.io/toram_roi/og-calculadora.jpg">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0e1a12">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
