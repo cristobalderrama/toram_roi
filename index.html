@@ -7,7 +7,7 @@
 // Versión de la app (una sola fuente): el aviso de actualización compara
 // este valor con el de la versión en vivo. CAMBIARLO EN CADA PUBLICACIÓN;
 // si no cambia, el aviso nunca se muestra.
-var APP_BUILD = '2026-12-14-disponibles-primero';
+var APP_BUILD = '2026-12-14-buscar-unidad';
 // Vista Web / Móvil: cada quien elige cómo ver la calculadora según el
 // dispositivo que usa. Se aplica antes de pintar la página para que no
 // parpadee el diseño. Guardado por teléfono (localStorage).
@@ -1472,7 +1472,15 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
     <!-- ============ MODO DEPARTAMENTO ============ -->
     <div id="pDeptoPanel" style="margin-top:16px">
       <div class="card">
-        <div class="card-title">Seleccionar modelo de departamento</div>
+        <div class="card-title">Seleccionar departamento</div>
+        <div class="field-row" style="margin-bottom:16px">
+          <div class="field" style="flex:1;min-width:220px;position:relative">
+            <span class="label">Buscar unidad directo</span>
+            <input type="text" id="pUnitSearch" placeholder="Ej: 801, T1-801…" autocomplete="off"
+              oninput="onPSearchInput()" onkeydown="onPSearchKey(event)">
+            <div id="pSearchDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--white);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow);z-index:50;max-height:220px;overflow-y:auto;margin-top:2px"></div>
+          </div>
+        </div>
         <div class="field-row" style="margin-bottom:16px">
           <div class="field" style="flex:1;min-width:220px">
             <span class="label">Modelo</span>
@@ -1481,7 +1489,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
             </select>
           </div>
           <div class="field" style="flex:1;min-width:220px">
-            <span class="label">Unidad (todas, la más económica primero)</span>
+            <span class="label">Unidad (disponibles primero)</span>
             <select id="pUnitSelect" onchange="pManualUnitChange()" class="input-lg" disabled>
               <option value="">— Primero elige un modelo —</option>
             </select>
@@ -6345,6 +6353,56 @@ function _pUnitLabel(u){ return 'Depto ' + u.torre + '-' + u.num; }
 // pOnUnitChange directamente y no tocan la procedencia.
 function pManualModelChange(){ pAutoFilledFrom = null; pOnModelChange(); }
 function pManualUnitChange(){ pAutoFilledFrom = null; pOnUnitChange(); }
+
+// Buscador directo de unidad en propuesta (como el de la ficha): escribir el
+// número y elegir, sin pasar por el selector de modelos (Cristo, 14 dic 2026).
+function onPSearchInput() {
+  var q  = document.getElementById('pUnitSearch').value.trim();
+  var dd = document.getElementById('pSearchDropdown');
+  if (!q) { dd.style.display='none'; return; }
+  var hits = invSearch(q);
+  if (!hits.length) { dd.style.display='none'; return; }
+  dd.style.display = 'block';
+  dd.innerHTML = hits.map(function(d) {
+    var tbg  = d.torre==='T1' ? 'var(--blue-bg)'  : 'var(--green-bg)';
+    var tcol = d.torre==='T1' ? 'var(--blue)'      : 'var(--green)';
+    var av   = getAvailability(d.torre, d.num);
+    return '<div onclick="pSearchSelectUnit(\''+d.torre+'\',\''+d.num+'\')" '+
+      'style="padding:9px 14px;cursor:pointer;border-bottom:0.5px solid var(--border);font-size:13px;display:flex;align-items:center;gap:8px" '+
+      'onmouseover="this.style.background=\'var(--surface)\'" onmouseout="this.style.background=\'\'">' +
+      '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:'+tbg+';color:'+tcol+'">'+d.torre+'</span>' +
+      '<strong>Depto '+d.num+'</strong>' +
+      '<span style="color:var(--text-muted);font-size:12px">'+d.tipo+' · '+d.m2+'m²</span>' +
+      '<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:'+av.bg+';color:'+av.color+'">'+av.status+'</span>' +
+      '<span style="margin-left:auto;font-weight:600">'+fmtMXN(d.precio)+'</span></div>';
+  }).join('');
+  if (invSearch.lastHint) dd.innerHTML = '<div style="padding:8px 14px;font-size:12px;color:var(--text-muted);border-bottom:1px solid var(--border);background:var(--surface)">' + invSearch.lastHint + '</div>' + dd.innerHTML;
+}
+
+function onPSearchKey(e) {
+  if (e.key === 'Enter') {
+    document.getElementById('pSearchDropdown').style.display = 'none';
+    var hits = invExact(document.getElementById('pUnitSearch').value.trim());
+    if (hits.length === 1) pSearchSelectUnit(hits[0].torre, hits[0].num);
+  }
+}
+
+function pSearchSelectUnit(torre, num) {
+  var key = getUnitImageKey(torre, num);
+  var modelSel = document.getElementById('pModelSelect');
+  var unitSel = document.getElementById('pUnitSelect');
+  if (!modelSel || !unitSel) return;
+  pAutoFilledFrom = null;
+  modelSel.value = key;
+  pOnModelChange();
+  var idx = -1;
+  for (var i = 0; i < pCurrentUnits.length; i++){
+    if (pCurrentUnits[i].torre === torre && String(pCurrentUnits[i].num) === String(num)) { idx = i; break; }
+  }
+  if (idx >= 0) { unitSel.value = String(idx); pOnUnitChange(); }
+  document.getElementById('pUnitSearch').value = torre+'-'+num;
+  document.getElementById('pSearchDropdown').style.display = 'none';
+}
 
 function pAutoFillFromFlow(){
   if (typeof pMode !== 'undefined' && pMode !== 'depto') return;
